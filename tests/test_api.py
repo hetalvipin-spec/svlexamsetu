@@ -454,6 +454,46 @@ class ExamSetuApiTestCase(unittest.TestCase):
         self.assertEqual(photo_q["question"]["stream"], "Science")
         self.assertTrue(photo_q["question"]["image_data"].startswith("data:image/svg+xml"))
 
+    def test_07_ip_subject_class_11_12_all_streams_and_pending_queue(self):
+        admin_token = self._login("admin", "admin123")
+
+        # Verify newly seeded pending questions are present for admin confirmation
+        status, pending = self._req("GET", "/api/questions?scope=admin_queue&status=pending", token=admin_token)
+        self.assertEqual(status, 200)
+        ip_pending = [q for q in pending["questions"] if q["subject"] == "ip"]
+        self.assertGreaterEqual(len(ip_pending), 6)
+        self.assertGreaterEqual(len(pending["questions"]), 14)
+
+        # Verify an IP question with stream='All' works across Science, Commerce, and Humanities mock tests
+        sample_ip = ip_pending[0]
+        status, ver = self._req(
+            "POST",
+            f"/api/admin/questions/{sample_ip['id']}/verify",
+            {"action": "verify", "admin_note": "Verified IP"},
+            token=admin_token,
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(ver["question"]["status"], "verified")
+
+        for stream_name in ("Science", "Commerce", "Humanities"):
+            status, mock_ip = self._req(
+                "POST",
+                "/api/mock-tests/start",
+                {
+                    "exam_category": "school_exam",
+                    "exam_name": sample_ip["exam_name"],
+                    "grade": sample_ip["grade"],
+                    "stream": stream_name,
+                    "medium": "en",
+                    "subject": "ip",
+                    "topic": "all",
+                    "num_questions": 5,
+                },
+                token=admin_token,
+            )
+            self.assertEqual(status, 201)
+            self.assertGreaterEqual(len(mock_ip["questions"]), 1)
+
 
 if __name__ == "__main__":
     unittest.main()
