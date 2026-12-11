@@ -37,6 +37,7 @@ window.ExamComponents = (() => {
     "hindi",
     "gujarati",
     "computer",
+    "it_402",
     "ip",
     "rural_economy",
     "social_science",
@@ -95,7 +96,7 @@ window.ExamComponents = (() => {
           "ip"
         ];
       }
-      return ["english", "hindi", "math", "science", "social_science", "computer", "gujarati"];
+      return ["english", "hindi", "math", "science", "social_science", "computer", "it_402", "gujarati"];
     }
     if (examName && examName !== "all" && COMPETITIVE_SUBJECTS_BY_EXAM[examName]) {
       return COMPETITIVE_SUBJECTS_BY_EXAM[examName];
