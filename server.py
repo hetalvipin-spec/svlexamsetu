@@ -434,7 +434,10 @@ class ExamRequestHandler(SimpleHTTPRequestHandler):
         ]:
             val = qs.get(param_name, [None])[0]
             if val and val.lower() != "all":
-                where_clauses.append(f"{col_name} = ?")
+                if param_name == "stream":
+                    where_clauses.append("(q.stream = ? OR LOWER(q.stream) = 'all')")
+                else:
+                    where_clauses.append(f"{col_name} = ?")
                 params.append(val)
 
         medium = (qs.get("medium", [None])[0] or "").lower()
@@ -1131,7 +1134,10 @@ class ExamRequestHandler(SimpleHTTPRequestHandler):
         ]:
             val = params[key]
             if val and val.lower() != "all":
-                where.append(f"{col} = ?")
+                if key == "stream":
+                    where.append("(q.stream = ? OR LOWER(q.stream) = 'all')")
+                else:
+                    where.append(f"{col} = ?")
                 sql_params.append(val)
 
         rows = conn.execute(

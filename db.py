@@ -524,10 +524,6 @@ def _seed_if_empty(conn: DbConnection) -> None:
             u_row = conn.execute("SELECT id FROM users WHERE username = ?", (uname,)).fetchone()
             if u_row:
                 user_ids[uname] = int(u_row["id"])
-        # Only add missing seed questions if Gujarati/new seed has not been loaded yet
-        gu_row = conn.execute("SELECT COUNT(*) AS cnt FROM questions WHERE content_gu IS NOT NULL").fetchone()
-        if gu_row and int(gu_row["cnt"]) > 0:
-            return
         if "admin" not in user_ids:
             any_admin = conn.execute("SELECT id FROM users WHERE role = 'admin' ORDER BY id ASC LIMIT 1").fetchone()
             any_user = conn.execute("SELECT id FROM users ORDER BY id ASC LIMIT 1").fetchone()
