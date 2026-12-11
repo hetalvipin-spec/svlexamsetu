@@ -20,6 +20,7 @@ ALLOWED_SUBJECTS = {
     "english",
     "gujarati",
     "computer",
+    "it_402",
     "ip",
     "rural_economy",
     "social_science",

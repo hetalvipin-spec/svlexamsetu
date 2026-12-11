@@ -8,6 +8,8 @@ Covers:
 - Question Formats: Objective (Text + Photo Recognition), True/False, One Word, Matching, Fill in the Blank.
 """
 
+import sqlite3
+from pathlib import Path
 from urllib.parse import quote
 
 
@@ -117,9 +119,9 @@ def _q(
     exam_name: str,
     subject: str,
     topic: str,
-    en: dict,
-    hi: dict,
-    gu: dict,
+    en: dict | None,
+    hi: dict | None = None,
+    gu: dict | None = None,
     *,
     state_name: str = "All",
     grade: str = "All",
@@ -129,6 +131,7 @@ def _q(
     verified_by: int | None = None,
     image_data: str | None = None,
 ) -> dict:
+    langs = [lang for lang, content in (("en", en), ("hi", hi), ("gu", gu)) if content is not None]
     return {
         "author_id": author_id,
         "qtype": qtype,
@@ -140,7 +143,7 @@ def _q(
         "subject": subject,
         "topic": topic,
         "difficulty": difficulty,
-        "available_mediums": "en,hi,gu",
+        "available_mediums": ",".join(langs) or "en",
         "image_data": image_data,
         "status": status,
         "verified_by": verified_by if status == "verified" else None,
@@ -148,6 +151,54 @@ def _q(
         "content_hi": hi,
         "content_gu": gu,
     }
+
+
+def load_cbse_it_pyq_rows() -> list[tuple[str, str, str, str, str, str, str, str]]:
+    """Parse CBSE Class 10 IT (402) PYQ rows from sql/cbse_it_class10_20yr_pyq.sql."""
+    sql_path = Path(__file__).resolve().parent / "sql" / "cbse_it_class10_20yr_pyq.sql"
+    if not sql_path.is_file():
+        return []
+    raw_sql = sql_path.read_text(encoding="utf-8")
+    sqlite_sql = raw_sql.replace("INT PRIMARY KEY AUTO_INCREMENT", "INTEGER PRIMARY KEY AUTOINCREMENT")
+    sqlite_sql = sqlite_sql.replace(") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;", ");")
+    mem = sqlite3.connect(":memory:")
+    try:
+        mem.executescript(sqlite_sql)
+        return mem.execute(
+            "SELECT chapter_name, question_with_year, option_a, option_b, option_c, option_d, correct_answer, explanation "
+            "FROM cbse_it_class10_20yr_pyq ORDER BY question_no ASC"
+        ).fetchall()
+    finally:
+        mem.close()
+
+
+def _load_cbse_it_class10_pyqs(author_id: int) -> list[dict]:
+    """Convert CBSE Class 10 IT (402) PYQ rows into pending ExamSetu question dicts."""
+    letter_to_idx = {"A": 0, "B": 1, "C": 2, "D": 3}
+    items = []
+    for chapter, question, opt_a, opt_b, opt_c, opt_d, ans_letter, explanation in load_cbse_it_pyq_rows():
+        idx = letter_to_idx.get(str(ans_letter).strip().upper(), 0)
+        items.append(
+            _q(
+                author_id,
+                "objective",
+                "school_exam",
+                "CBSE",
+                "it_402",
+                chapter,
+                {
+                    "prompt": question,
+                    "options": [opt_a, opt_b, opt_c, opt_d],
+                    "correctIndex": idx,
+                    "explanation": explanation,
+                },
+                grade="Class 10",
+                stream="All",
+                difficulty="medium",
+                status="pending",
+            )
+        )
+    return items
 
 
 def get_seed_questions(admin_id: int, s1_id: int, s2_id: int) -> list[dict]:
@@ -1794,4 +1845,5 @@ def get_seed_questions(admin_id: int, s1_id: int, s2_id: int) -> list[dict]:
             },
             state_name="National", difficulty="easy", status="pending",
         ),
+        *_load_cbse_it_class10_pyqs(s1_id),
     ]

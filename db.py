@@ -6,7 +6,7 @@ from pathlib import Path
 
 from auth import hash_password, utc_now_str
 from config import AppConfig, get_config
-from seed_data import get_seed_questions, get_seed_users
+from seed_data import get_seed_questions, get_seed_users, load_cbse_it_pyq_rows
 
 try:
     import mysql.connector
@@ -499,8 +499,65 @@ def init_db(cfg: AppConfig | None = None) -> None:
 
     try:
         _seed_if_empty(conn)
+        _sync_cbse_it_pyq_table(conn)
     finally:
         conn.close()
+
+
+def _sync_cbse_it_pyq_table(conn: DbConnection) -> None:
+    """Create and populate the cbse_it_class10_20yr_pyq reference table if empty."""
+    rows = load_cbse_it_pyq_rows()
+    if not rows:
+        return
+    if conn.backend == "mysql":
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS cbse_it_class10_20yr_pyq (
+                question_no INT PRIMARY KEY AUTO_INCREMENT,
+                subject VARCHAR(60) DEFAULT 'Information Technology (402)',
+                class_level VARCHAR(15) DEFAULT 'Class 10',
+                chapter_name VARCHAR(120) NOT NULL,
+                question_with_year TEXT NOT NULL,
+                option_a VARCHAR(255) NOT NULL,
+                option_b VARCHAR(255) NOT NULL,
+                option_c VARCHAR(255) NOT NULL,
+                option_d VARCHAR(255) NOT NULL,
+                correct_answer CHAR(1) NOT NULL,
+                explanation TEXT NOT NULL
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+            """
+        )
+    else:
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS cbse_it_class10_20yr_pyq (
+                question_no INTEGER PRIMARY KEY AUTOINCREMENT,
+                subject VARCHAR(60) DEFAULT 'Information Technology (402)',
+                class_level VARCHAR(15) DEFAULT 'Class 10',
+                chapter_name VARCHAR(120) NOT NULL,
+                question_with_year TEXT NOT NULL,
+                option_a VARCHAR(255) NOT NULL,
+                option_b VARCHAR(255) NOT NULL,
+                option_c VARCHAR(255) NOT NULL,
+                option_d VARCHAR(255) NOT NULL,
+                correct_answer CHAR(1) NOT NULL,
+                explanation TEXT NOT NULL
+            )
+            """
+        )
+    cnt_row = conn.execute("SELECT COUNT(*) AS cnt FROM cbse_it_class10_20yr_pyq").fetchone()
+    if cnt_row and int(cnt_row["cnt"]) > 0:
+        return
+    for row in rows:
+        conn.execute(
+            """
+            INSERT INTO cbse_it_class10_20yr_pyq (
+                chapter_name, question_with_year, option_a, option_b, option_c, option_d, correct_answer, explanation
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            row,
+        )
+    conn.commit()
 
 
 def _seed_if_empty(conn: DbConnection) -> None:
