@@ -494,6 +494,21 @@ class ExamSetuApiTestCase(unittest.TestCase):
             self.assertEqual(status, 201)
             self.assertGreaterEqual(len(mock_ip["questions"]), 1)
 
+    def test_08_cbse_it_402_class10_pyq_table_and_pending_questions(self):
+        admin_token = self._login("admin", "admin123")
+        status, pending = self._req("GET", "/api/questions?scope=admin_queue&status=pending", token=admin_token)
+        self.assertEqual(status, 200)
+        it_qs = [q for q in pending["questions"] if q["subject"] == "it_402" and q["grade"] == "Class 10"]
+        self.assertEqual(len(it_qs), 50)
+
+        from db import get_connection
+        conn = get_connection(self.cfg)
+        try:
+            row = conn.execute("SELECT COUNT(*) AS cnt FROM cbse_it_class10_20yr_pyq").fetchone()
+            self.assertEqual(int(row["cnt"]), 50)
+        finally:
+            conn.close()
+
 
 if __name__ == "__main__":
     unittest.main()
