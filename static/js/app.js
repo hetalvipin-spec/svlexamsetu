@@ -553,7 +553,7 @@
         if (mc.state_name !== "all" && item.state_name !== mc.state_name) return false;
       } else {
         if (mc.grade !== "all" && item.grade !== mc.grade) return false;
-        if (isSeniorClass(mc.grade) && mc.stream !== "all" && item.stream !== mc.stream) return false;
+        if (isSeniorClass(mc.grade) && mc.stream !== "all" && item.stream !== mc.stream && item.stream !== "All") return false;
       }
       if (upToLevel === "scope") return true;
 

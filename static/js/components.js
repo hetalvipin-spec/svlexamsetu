@@ -37,6 +37,7 @@ window.ExamComponents = (() => {
     "hindi",
     "gujarati",
     "computer",
+    "ip",
     "rural_economy",
     "social_science",
     "history",
@@ -74,9 +75,9 @@ window.ExamComponents = (() => {
   function getSubjectsForCriteria(category, examName, grade, stream) {
     if (category === "school_exam") {
       if (isSeniorClass(grade)) {
-        if (stream === "Science") return ["physics", "chemistry", "math", "biology"];
-        if (stream === "Commerce") return ["accountancy", "business_studies", "economics", "math", "english"];
-        if (stream === "Humanities") return ["history", "political_science", "geography", "economics", "sociology", "hindi", "english"];
+        if (stream === "Science") return ["physics", "chemistry", "math", "biology", "ip"];
+        if (stream === "Commerce") return ["accountancy", "business_studies", "economics", "math", "english", "ip"];
+        if (stream === "Humanities") return ["history", "political_science", "geography", "economics", "sociology", "hindi", "english", "ip"];
         return [
           "physics",
           "chemistry",
@@ -90,7 +91,8 @@ window.ExamComponents = (() => {
           "geography",
           "sociology",
           "english",
-          "hindi"
+          "hindi",
+          "ip"
         ];
       }
       return ["english", "hindi", "math", "science", "social_science", "computer", "gujarati"];
@@ -579,6 +581,7 @@ window.ExamComponents = (() => {
             <div class="form-group">
               <label class="form-label">${escapeHtml(t.streamInputLabel)}</label>
               <select class="select" data-draft-field="stream">
+                <option value="All" ${draft.stream === "All" || draft.stream === "all" ? "selected" : ""}>${escapeHtml(t.allStreamsOpt)}</option>
                 ${SCHOOL_STREAMS.map((sr) => `<option value="${escapeHtml(sr)}" ${draft.stream === sr ? "selected" : ""}>${escapeHtml(sr)}</option>`).join("")}
               </select>
             </div>` : `
